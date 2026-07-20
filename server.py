@@ -163,6 +163,7 @@ while server_works:
             player.name, player.color = data
         s.merge(player)
         s.commit()
+        print('1')
         addr = f'({addr[0]},{addr[1]})'
         data = s.query(Player).filter(Player.address == addr)
         print(player.__dict__)
@@ -171,9 +172,35 @@ while server_works:
             players[user.id] = player
     except BlockingIOError:
         pass
+    visible_bacterias = {}
+    for id in list(players):
+        visible_bacterias[id] = []
+    pairs = list(players.items())
+    for i in range(0, len(pairs)):
+        for j in range(i + 1, len(pairs)):
+            hero_1: LocalPlayer = pairs[i][1]
+            hero_2: LocalPlayer = pairs[j][1]
+            dist_x = hero_2.x - hero_1.x
+            dist_y = hero_2.y - hero_1.y
+            if abs(dist_x) <= hero_1.w_vision // 2 + hero_2.size and abs(dist_y) <= hero_1.h_vision // 2 + hero_2.size:
+                x_ = str(round(dist_x))
+                y_ = str(round(dist_y))
+                size_ = str(round(hero_2.size))
+                color_ = hero_2.color
+                data = f'{x_} {y_} {size_} {color_}'
+                visible_bacterias[hero_1.id].append(data)
+            if abs(dist_x) <= hero_2.w_vision // 2 + hero_1.size and abs(dist_y) <= hero_2.h_vision // 2 + hero_1.size:
+                x_ = str(round(-dist_x))
+                y_ = str(round(-dist_y))
+                size_ = str(round(hero_1.size))
+                color_ = hero_1.color
+                data = f'{x_} {y_} {size_} {color_}'
+                visible_bacterias[hero_2.id].append(data)
+    for id in list(players):  # цикл подготовки информации для отправки
+        visible_bacterias[id]='<'+','.join(visible_bacterias[id])+'>'
     for id in list(players):  # цикл отправки информации клиентам
         try:
-            players[id].sock.send('Hello'.encode())
+            players[id].sock.send(visible_bacterias[id].encode())
         except:
             players[id].sock.close()
             del players[id]

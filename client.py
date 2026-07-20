@@ -37,6 +37,28 @@ def draw_text(x, y, r, text):
     screen.blit(text, rect)
 
 
+def find(info: str):
+    first = None
+    for index, value in enumerate(info):
+        if value == '<':
+            first = index
+        elif value == '>' and first is not None:
+            second = index
+            result = info[first + 1: second]
+            return result
+    return ''
+
+
+def draw_bacterias(info: list[str]):
+    for num, bact in enumerate(info):
+        info = bact.split(' ')
+        x = int(info[0])
+        y = int(info[1])
+        size = int(info[2])
+        color_ = info[3]
+        pygame.draw.circle(screen, color_, (x, y), size)
+
+
 root = tk.Tk()
 root.title("Логин")
 root.geometry("300x200")
@@ -69,7 +91,6 @@ cl_socket.connect(('127.0.0.1', 10000))
 # Отправляем цвет и имя
 cl_socket.send(("color:<" + name + "," + color + ">").encode())
 
-
 pygame.init()
 
 WIDTH = 800
@@ -101,8 +122,10 @@ while client_works:
     data = cl_socket.recv(1024).decode()
     # сначала получаем информацию от сервера с помощью recv, затем расшифровываем с помощью decode.
     print(data)
-
+    data = find(data).split(',')
     screen.fill('gray')
+    if data != ['']:
+        draw_bacterias(data)
     pygame.draw.circle(screen, color, CENTER, radius)
     draw_text(CENTER[0], CENTER[1], radius, name)
     pygame.display.update()
